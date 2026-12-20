@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TopMusic Admin Console</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --surface: #16181f;
+      --surface-2: #1f222c;
+      --border: #2a2e3b;
+      --accent: #1db954;
+      --accent-hover: #1ed760;
+      --text: #f3f5f8;
+      --muted: #98a2b3;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 20px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 20px;
+    }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .kpi-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+    .kpi-val { font-size: 28px; font-weight: 700; margin-top: 6px; color: var(--accent); }
+    .tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 16px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .tab.active { background: var(--accent); color: #051109; border-color: var(--accent); }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); margin-bottom: 10px; font-size: 14px;
+    }
+    button.btn {
+      background: var(--accent); color: #041108; border: none; border-radius: 8px;
+      padding: 10px 16px; font-weight: 700; cursor: pointer; font-size: 14px;
+    }
+    button.btn:hover { background: var(--accent-hover); }
+    button.btn-danger { background: var(--danger); color: #fff; }
+    button.btn-sm { padding: 6px 10px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--surface-2); }
+    .badge.ok { color: var(--accent); }
+    .badge.warn { color: var(--warn); }
+    .hidden { display: none; }
+    .status-msg { margin-top: 10px; font-size: 13px; color: var(--accent); }
+    .error-msg { margin-top: 10px; font-size: 13px; color: var(--danger); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span> TopMusic Admin Dashboard</div>
+    <div id="userBadge" style="font-size:13px;color:var(--muted)">Not signed in</div>
+  </div>
+
+  <div class="container">
+    <!-- Login Card -->
+    <div id="loginCard" class="card" style="max-width:420px;margin:60px auto;">
+      <h2 style="margin-top:0;">Admin Sign In</h2>
+      <p style="color:var(--muted);font-size:13px;">Default seeded admin: <code>admin@topmusic.app</code> / <code>Admin@12345</code></p>
+      <input id="email" type="email" value="admin@topmusic.app" placeholder="Admin email" />
+      <input id="password" type="password" value="Admin@12345" placeholder="Password" />
+      <button class="btn" style="width:100%;" onclick="login()">Sign In</button>
+      <div id="loginErr" class="error-msg"></div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="hidden">
+      <div class="grid-4" id="kpiGrid"></div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('overview', this)">Overview & Charts</button>
+        <button class="tab" onclick="showTab('users', this)">Users & Roles</button>
+        <button class="tab" onclick="showTab('reports', this)">Moderation & Reports</button>
+        <button class="tab" onclick="showTab('banners', this)">Featured Banners</button>
+        <button class="tab" onclick="showTab('broadcast', this)">Broadcast Notification</button>
+      </div>
+
+      <div id="tab-overview" class="card">
+        <h3 style="margin-top:0;">Popular Songs</h3>
+        <table><thead><tr><th>Title</th><th>Artist</th><th>Genre</th><th>Plays</th></tr></thead><tbody id="songsBody"></tbody></table>
+      </div>
+
+      <div id="tab-users" class="card hidden">
+        <h3 style="margin-top:0;">User Management</h3>
+        <table><thead><tr><th>Username</th><th>Email</th><th>Plan</th><th>Status</th><th>Action</th></tr></thead><tbody id="usersBody"></tbody></table>
+      </div>
+
+      <div id="tab-reports" class="card hidden">
+        <h3 style="margin-top:0;">Reports & Copyright Complaints</h3>
+        <table><thead><tr><th>Target</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody id="reportsBody"></tbody></table>
+      </div>
+
+      <div id="tab-banners" class="card hidden">
+        <h3 style="margin-top:0;">Create Featured Home Banner</h3>
+        <input id="banTitle" placeholder="Banner headline" />
+        <input id="banSub" placeholder="Subtitle" />
+        <button class="btn" onclick="createBanner()">Publish Banner</button>
+        <div id="banMsg" class="status-msg"></div>
+      </div>
+
+      <div id="tab-broadcast" class="card hidden">
+        <h3 style="margin-top:0;">Broadcast Push Notification</h3>
+        <input id="bcTitle" placeholder="Notification title" />
+        <textarea id="bcBody" rows="3" placeholder="Message to all active TopMusic listeners..."></textarea>
+        <button class="btn" onclick="sendBroadcast()">Send Broadcast</button>
+        <div id="bcMsg" class="status-msg"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let TOKEN = "";
+
+  async function api(path, opts = {}) {
+    const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
+    const res = await fetch(path, Object.assign({}, opts, { headers }));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Request failed");
+    return data;
+  }
+
+  async function login() {
+    document.getElementById("loginErr").textContent = "";
+    try {
+      const data = await api("/api/v1/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value
+        })
+      });
+      TOKEN = data.access_token;
+      document.getElementById("userBadge").textContent = `${data.user.display_name} (${data.user.roles.join(", ")})`;
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("dashboard").classList.remove("hidden");
+      await loadAll();
+    } catch (e) {
+      document.getElementById("loginErr").textContent = e.message;
+    }
+  }
+
+  function showTab(name, btn) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    ["overview", "users", "reports", "banners", "broadcast"].forEach(id => {
+      document.getElementById("tab-" + id).classList.toggle("hidden", id !== name);
+    });
+  }
+
+  async function loadAll() {
+    const [a, u, r] = await Promise.all([
+      api("/api/v1/admin/analytics"),
+      api("/api/v1/admin/users"),
+      api("/api/v1/admin/reports")
+    ]);
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi"><div class="kpi-label">Total Users</div><div class="kpi-val">${a.total_users}</div></div>
+      <div class="kpi"><div class="kpi-label">Total Streams</div><div class="kpi-val">${a.total_streams.toLocaleString()}</div></div>
+      <div class="kpi"><div class="kpi-label">Active Premium</div><div class="kpi-val">${a.active_premium}</div></div>
+      <div class="kpi"><div class="kpi-label">Revenue (INR)</div><div class="kpi-val">₹${a.total_revenue_inr}</div></div>
+    `;
+    document.getElementById("songsBody").innerHTML = a.popular_songs.map(s => `
+      <tr><td>${s.title}</td><td>${s.artist_name}</td><td>${s.genre_name || "-"}</td><td>${s.play_count.toLocaleString()}</td></tr>
+    `).join("");
+
+    document.getElementById("usersBody").innerHTML = u.users.map(usr => `
+      <tr>
+        <td>@${usr.username}</td>
+        <td>${usr.email}</td>
+        <td><span class="badge ok">${usr.plan || "free"}</span></td>
+        <td>${usr.is_active ? "Active" : "Suspended"}</td>
+        <td><button class="btn btn-sm ${usr.is_active ? "btn-danger" : ""}" onclick="toggleUser('${usr.id}', ${!usr.is_active})">${usr.is_active ? "Suspend" : "Activate"}</button></td>
+      </tr>
+    `).join("");
+
+    document.getElementById("reportsBody").innerHTML = r.reports.length ? r.reports.map(rep => `
+      <tr>
+        <td>${rep.target_type}:${rep.target_id}</td>
+        <td>${rep.reason}</td>
+        <td><span class="badge warn">${rep.status}</span></td>
+        <td><button class="btn btn-sm" onclick="resolveReport('${rep.id}')">Resolve</button></td>
+      </tr>
+    `).join("") : `<tr><td colspan="4" style="color:var(--muted)">No reports yet.</td></tr>`;
+  }
+
+  async function toggleUser(id, active) {
+    await api("/api/v1/admin/users/" + id, { method: "PATCH", body: JSON.stringify({ is_active: active }) });
+    await loadAll();
+  }
+
+  async function resolveReport(id) {
+    await api("/api/v1/admin/reports/" + id, { method: "PATCH", body: JSON.stringify({ status: "resolved" }) });
+    await loadAll();
+  }
+
+  async function createBanner() {
+    const title = document.getElementById("banTitle").value.trim();
+    const subtitle = document.getElementById("banSub").value.trim();
+    if (!title) return;
+    await api("/api/v1/admin/banners", { method: "POST", body: JSON.stringify({ title, subtitle }) });
+    document.getElementById("banMsg").textContent = "Featured banner published!";
+  }
+
+  async function sendBroadcast() {
+    const title = document.getElementById("bcTitle").value.trim();
+    const body = document.getElementById("bcBody").value.trim();
+    if (!title || !body) return;
+    const res = await api("/api/v1/admin/notifications/broadcast", { method: "POST", body: JSON.stringify({ title, body }) });
+    document.getElementById("bcMsg").textContent = `Broadcast delivered to ${res.broadcast_count} active user(s).`;
+  }
+</script>
+</body>
+</html>

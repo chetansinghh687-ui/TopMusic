@@ -1,0 +1,42 @@
+name: Build TopMusic APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Locate project directory & build Debug APK
+        run: |
+          if [ -f "gradlew" ]; then
+            PROJ_DIR="."
+          elif [ -f "TopMusic/gradlew" ]; then
+            PROJ_DIR="TopMusic"
+          else
+            echo "ERROR: gradlew not found in root or TopMusic/ folder."
+            exit 1
+          fi
+          echo "PROJ_DIR=$PROJ_DIR" >> $GITHUB_ENV
+          cd "$PROJ_DIR"
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload TopMusic APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TopMusic-Debug-APK
+          path: ${{ env.PROJ_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

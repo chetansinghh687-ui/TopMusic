@@ -1,0 +1,2 @@
+-keep class com.maxrave.kotlinytmusicscraper.** { *; }
+-dontwarn org.slf4j.**
