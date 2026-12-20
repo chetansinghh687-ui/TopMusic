@@ -3,7 +3,7 @@
 version-name = "2.8.0"
 version-code = "65"
 
-android = "9.4.1"
+android = "9.5.3"
 kotlin = "2.5.0"
 serialization = "2.5.0"
 ksp = "2.3.15"

@@ -32,7 +32,7 @@ jobs:
           echo "PROJ_DIR=$PROJ_DIR" >> $GITHUB_ENV
           cd "$PROJ_DIR"
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug --no-daemon
 
       - name: Upload TopMusic APK
         uses: actions/upload-artifact@v4
